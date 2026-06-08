@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Paint Stock" />
+<meta name="theme-color" content="#1a1a1a" />
+<title>Paint Stock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f5f5f5;
+    --muted: #888;
+    --accent: #e8c170;
+    --accent-dim: rgba(232,193,112,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 18px 20px 12px;
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .topbar-title {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .topbar-title span {
+    color: var(--accent);
+  }
+  .add-fab {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #111;
+    border: none;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.15s, opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .add-fab:active { transform: scale(0.92); opacity: 0.85; }
+
+  /* Summary bar */
+  .summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .stat {
+    background: var(--bg);
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 22px;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* List */
+  .list-section {
+    flex: 1;
+    padding: 16px 16px;
+    overflow-y: auto;
+  }
+  .section-head {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    text-align: center;
+    gap: 10px;
+  }
+  .empty-icon { font-size: 44px; opacity: 0.4; }
+  .empty-text { font-size: 15px; }
+
+  .item {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0.5px solid var(--border);
+    transition: opacity 0.2s;
+  }
+  .item.removing { opacity: 0; transform: translateX(30px); transition: all 0.25s ease; }
+
+  .colour-dot {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 0.5px solid rgba(255,255,255,0.12);
+    position: relative;
+  }
+  .item-body { flex: 1; min-width: 0; }
+  .item-name {
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+  .item-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .qty-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .qty-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    color: var(--text);
+    font-size: 19px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .qty-btn:active { background: #3a3a3c; }
+  .qty-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 17px;
+    font-weight: 500;
+    min-width: 24px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  /* Swipe-to-delete hint row */
+  .swipe-hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    padding: 6px 0 2px;
+    opacity: 0.6;
+  }
+
+  /* Bottom sheet modal */
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 0 20px calc(24px + var(--safe-bottom));
+    animation: slideUp 0.28s cubic-bezier(0.32,0.72,0,1);
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    margin: 14px auto 18px;
+  }
+  .sheet-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    padding: 12px 14px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: #1c1c1e; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .sw {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.12s;
+  }
+  .sw.sel {
+    border-color: var(--accent);
+    transform: scale(1.2);
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: #111;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.15s;
+  }
+  .submit-btn:active { opacity: 0.8; }
+
+  .del-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .del-link {
+    font-size: 14px;
+    color: #e05252;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px 16px;
+  }
+
+  /* Install banner */
+  .install-banner {
+    margin: 12px 16px 0;
+    background: var(--accent-dim);
+    border: 0.5px solid rgba(232,193,112,0.3);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .install-banner.hidden { display: none; }
+  .install-x {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 0 0 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-title">Paint<span>.</span>Stock</div>
+    <button class="add-fab" onclick="openSheet()" aria-label="Add paint">+</button>
+  </div>
+
+  <div id="install-banner" class="install-banner">
+    <span>📲</span>
+    <span>Tap <b>Share → Add to Home Screen</b> to install as an app</span>
+    <button class="install-x" onclick="dismissBanner()">×</button>
+  </div>
+
+  <div class="summary">
+    <div class="stat">
+      <div class="stat-num" id="s-cans">0</div>
+      <div class="stat-label">Cans</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="s-colours">0</div>
+      <div class="stat-label">Colours</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="s-litres">0L</div>
+      <div class="stat-label">Total vol.</div>
+    </div>
+  </div>
+
+  <div class="list-section">
+    <div id="list-head" class="section-head" style="display:none">In stock</div>
+    <div id="item-list"></div>
+  </div>
+</div>
+
+<!-- Add / Edit sheet -->
+<div class="sheet-backdrop" id="backdrop" onclick="backdropClick(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheet-title">Add paint</div>
+
+    <div class="field">
+      <label>Colour name</label>
+      <input type="text" id="f-name" placeholder="e.g. Dulux Antique White" autocomplete="off" />
+    </div>
+
+    <div class="field">
+      <label>Shade</label>
+      <div class="swatch-grid" id="swatch-grid"></div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Qty</label>
+        <input type="number" id="f-qty" min="1" value="1" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label>Can size</label>
+        <select id="f-size">
+          <option>500mL</option>
+          <option>1L</option>
+          <option>2L</option>
+          <option selected>4L</option>
+          <option>10L</option>
+          <option>15L</option>
+          <option>20L</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Finish</label>
+      <select id="f-finish">
+        <option>Flat / Matte</option>
+        <option>Eggshell</option>
+        <option selected>Satin</option>
+        <option>Semi-gloss</option>
+        <option>Gloss</option>
+        <option>Primer</option>
+      </select>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="submitItem()">Add to inventory</button>
+    <div class="del-row" id="del-row" style="display:none">
+      <button class="del-link" onclick="deleteItem()">Remove this paint</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SWATCHES = [
+  {l:'White',    h:'#F5F5F0'}, {l:'Cream',   h:'#F2E6C8'}, {l:'Sand',    h:'#D9B99B'}, {l:'Yellow',  h:'#F5C542'},
+  {l:'Orange',  h:'#E8733A'}, {l:'Red',     h:'#C0392B'}, {l:'Pink',    h:'#E8A0B4'}, {l:'Purple',  h:'#8E44AD'},
+  {l:'Indigo',  h:'#3D5AA8'}, {l:'Navy',    h:'#1A3A5C'}, {l:'Sky',     h:'#2980B9'}, {l:'Teal',    h:'#1ABC9C'},
+  {l:'Green',   h:'#27AE60'}, {l:'Sage',    h:'#7D9B76'}, {l:'Olive',   h:'#6B7A30'}, {l:'Lime',    h:'#A8C53A'},
+  {l:'Brown',   h:'#7B4F2E'}, {l:'Beige',   h:'#C8A97E'}, {l:'Khaki',   h:'#A09060'}, {l:'Gray',    h:'#8E8E8E'},
+  {l:'Charcoal',h:'#3A3A3A'}, {l:'Black',   h:'#1A1A1A'}, {l:'Silver',  h:'#C0C0C0'}, {l:'Gold',    h:'#C9A84C'},
+];
+
+let items = JSON.parse(localStorage.getItem('ps_items') || '[]');
+let selSwatch = 0;
+let editId = null;
+
+function save() { localStorage.setItem('ps_items', JSON.stringify(items)); }
+
+/* Build swatch grid */
+const grid = document.getElementById('swatch-grid');
+SWATCHES.forEach((s, i) => {
+  const d = document.createElement('div');
+  d.className = 'sw' + (i === 0 ? ' sel' : '');
+  d.style.background = s.h;
+  d.title = s.l;
+  d.onclick = () => { selSwatch = i; grid.querySelectorAll('.sw').forEach((x,j) => x.classList.toggle('sel', j===i)); };
+  grid.appendChild(d);
+});
+
+function sizeToLitres(s) {
+  if (s.includes('mL')) return parseFloat(s) / 1000;
+  return parseFloat(s);
+}
+
+function render() {
+  const totalCans = items.reduce((a,x) => a + x.qty, 0);
+  const totalL = items.reduce((a,x) => a + x.qty * sizeToLitres(x.size), 0);
+  document.getElementById('s-cans').textContent = totalCans;
+  document.getElementById('s-colours').textContent = items.length;
+  document.getElementById('s-litres').textContent = (totalL % 1 === 0 ? totalL : totalL.toFixed(1)) + 'L';
+
+  const list = document.getElementById('item-list');
+  const head = document.getElementById('list-head');
+  if (items.length === 0) {
+    head.style.display = 'none';
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🪣</div><div class="empty-text">Tap + to log your first paint can</div></div>';
+    return;
+  }
+  head.style.display = 'block';
+  list.innerHTML = items.map(it => `
+    <div class="item" id="item-${it.id}" onclick="openEdit(${it.id})">
+      <div class="colour-dot" style="background:${it.hex}"></div>
+      <div class="item-body">
+        <div class="item-name">${it.name}</div>
+        <div class="item-sub">${it.shade} · ${it.size} · ${it.finish}</div>
+      </div>
+      <div class="qty-wrap" onclick="event.stopPropagation()">
+        <button class="qty-btn" onclick="bump(${it.id},-1)">−</button>
+        <span class="qty-num">${it.qty}</span>
+        <button class="qty-btn" onclick="bump(${it.id},+1)">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function bump(id, d) {
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  it.qty = Math.max(0, it.qty + d);
+  if (it.qty === 0) {
+    const el = document.getElementById('item-' + id);
+    if (el) { el.classList.add('removing'); setTimeout(() => { items = items.filter(x => x.id !== id); save(); render(); }, 250); return; }
+    items = items.filter(x => x.id !== id);
+  }
+  save(); render();
+}
+
+function openSheet() {
+  editId = null;
+  document.getElementById('sheet-title').textContent = 'Add paint';
+  document.getElementById('submit-btn').textContent = 'Add to inventory';
+  document.getElementById('del-row').style.display = 'none';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-qty').value = '1';
+  document.getElementById('f-size').value = '4L';
+  document.getElementById('f-finish').value = 'Satin';
+  selSwatch = 0;
+  grid.querySelectorAll('.sw').forEach((x,i) => x.classList.toggle('sel', i===0));
+  document.getElementById('backdrop').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 350);
+}
+
+function openEdit(id) {
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  editId = id;
+  document.getElementById('sheet-title').textContent = 'Edit paint';
+  document.getElementById('submit-btn').textContent = 'Save changes';
+  document.getElementById('del-row').style.display = 'flex';
+  document.getElementById('f-name').value = it.name;
+  document.getElementById('f-qty').value = it.qty;
+  document.getElementById('f-size').value = it.size;
+  document.getElementById('f-finish').value = it.finish;
+  const idx = SWATCHES.findIndex(s => s.h === it.hex);
+  selSwatch = idx >= 0 ? idx : 0;
+  grid.querySelectorAll('.sw').forEach((x,i) => x.classList.toggle('sel', i===selSwatch));
+  document.getElementById('backdrop').classList.add('open');
+}
+
+function closeSheet() { document.getElementById('backdrop').classList.remove('open'); }
+function backdropClick(e) { if (e.target === document.getElementById('backdrop')) closeSheet(); }
+
+function submitItem() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { document.getElementById('f-name').focus(); document.getElementById('f-name').style.borderColor='#e05252'; return; }
+  document.getElementById('f-name').style.borderColor='';
+  const qty = Math.max(1, parseInt(document.getElementById('f-qty').value) || 1);
+  const size = document.getElementById('f-size').value;
+  const finish = document.getElementById('f-finish').value;
+  const sw = SWATCHES[selSwatch];
+
+  if (editId) {
+    const it = items.find(x => x.id === editId);
+    if (it) { it.name = name; it.qty = qty; it.size = size; it.finish = finish; it.hex = sw.h; it.shade = sw.l; }
+  } else {
+    items.push({ id: Date.now(), name, hex: sw.h, shade: sw.l, qty, size, finish });
+  }
+  save(); render(); closeSheet();
+}
+
+function deleteItem() {
+  if (!editId) return;
+  items = items.filter(x => x.id !== editId);
+  save(); render(); closeSheet();
+}
+
+function dismissBanner() {
+  document.getElementById('install-banner').classList.add('hidden');
+  localStorage.setItem('ps_banner', '1');
+}
+
+if (localStorage.getItem('ps_banner') || navigator.standalone) {
+  document.getElementById('install-banner').classList.add('hidden');
+}
+
+render();
+</script>
+</body>
+</html>
